@@ -178,7 +178,7 @@
         #clear-btn:hover { background-color: #a30000; }
         #download-btn { background-color: #005f73; border-color: #0a9396; }
         #download-btn:hover { background-color: #0a9396; }
-        #auth-btn { background-color: #cc0000; border: none; font-weight: bold; display: none; /* Hidden by default now */ }
+        #auth-btn { background-color: #cc0000; border: none; font-weight: bold; display: none; }
         #auth-btn:hover { background-color: #ff0000; }
         #back-btn { background-color: #444; border: none; padding: 8px; display: none; }
         #back-btn:hover { background-color: #666; }
@@ -210,7 +210,7 @@
 
         <div class="main-content">
             <div class="video-wrapper">
-                <iframe id="main-player" src="https://www.youtube.com/embed/videoseries?list=UUSRHitV9vwEp0EQpPGXiMBg" title="Player"
+                <iframe id="main-player" src="https://www.youtube-nocookie.com/embed/videoseries?list=UUSRHitV9vwEp0EQpPGXiMBg" title="Player"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowfullscreen>
                 </iframe>
@@ -243,7 +243,6 @@
         const MY_CHANNEL_ID = 'UCIxus7xLhn9d4y66gQqf5-A'; 
         const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/youtube/v3/rest';
 
-        // Variables to keep track of pagination state
         let currentUploadsPlaylistId = '';
         let currentChannelId = '';
         let currentChannelTitle = '';
@@ -269,13 +268,13 @@
             const authBtn = document.getElementById('auth-btn');
             
             if (backBtn) backBtn.style.display = 'none';
-            if (authBtn) authBtn.style.display = 'none'; // Ensure login button stays hidden
+            if (authBtn) authBtn.style.display = 'none'; 
             
             document.getElementById('sidebar-title').textContent = 'My Subscriptions';
             container.innerHTML = '<p style="font-size: 13px; color: #888; text-align: center;">Authenticating securely...</p>';
 
             try {
-                // 1. Call your secure Netlify serverless function!
+                // Call your secure Netlify serverless function
                 const tokenResponse = await fetch('/.netlify/functions/getToken');
                 const tokenData = await tokenResponse.json();
                 
@@ -283,10 +282,9 @@
                     throw new Error("Failed to get access token from backend");
                 }
 
-                // 2. Set the token globally for the YouTube API
+                // Set the token globally for the YouTube API
                 gapi.client.setToken({ access_token: tokenData.access_token });
 
-                // 3. Fetch the subscriptions normally
                 const response = await gapi.client.youtube.subscriptions.list({
                     part: 'snippet',
                     channelId: MY_CHANNEL_ID,
@@ -331,17 +329,14 @@
             backBtn.style.display = 'block';
             backBtn.onclick = fetchSubscriptions;
 
-            // If it's a fresh click on a channel, set up the loading screen and state
             if (!pageToken) {
                 container.innerHTML = '<p style="font-size: 13px; color: #888; text-align: center;">Loading videos...</p>';
                 currentChannelId = channelId;
                 currentChannelTitle = channelTitle;
             } else {
-                // Remove the old load more button before we add new items
                 const oldBtn = document.getElementById('load-more-btn');
                 if (oldBtn) oldBtn.remove();
                 
-                // Add a small loading indicator at the bottom
                 const loadingMsg = document.createElement('p');
                 loadingMsg.id = 'loading-more-msg';
                 loadingMsg.style.cssText = 'font-size: 13px; color: #888; text-align: center; margin: 10px 0;';
@@ -350,7 +345,6 @@
             }
 
             try {
-                // 1. Get the channel's "Uploads" playlist ID (only needed on fresh load)
                 if (!pageToken) {
                     const channelResponse = await gapi.client.youtube.channels.list({
                         part: 'contentDetails',
@@ -362,13 +356,12 @@
                         return;
                     }
                     currentUploadsPlaylistId = channelResponse.result.items[0].contentDetails.relatedPlaylists.uploads;
-                    container.innerHTML = ''; // Clear loading text
+                    container.innerHTML = ''; 
                 } else {
                     const loadingMsg = document.getElementById('loading-more-msg');
                     if (loadingMsg) loadingMsg.remove();
                 }
 
-                // 2. Fetch the videos from the uploads playlist
                 const playlistResponse = await gapi.client.youtube.playlistItems.list({
                     part: 'snippet',
                     playlistId: currentUploadsPlaylistId,
@@ -384,7 +377,6 @@
                     return;
                 }
 
-                // 3. Render the newly fetched videos
                 videos.forEach(item => {
                     const videoId = item.snippet.resourceId.videoId;
                     const title = item.snippet.title;
@@ -397,14 +389,14 @@
                         <div><h4>${title}</h4></div>
                     `;
                     
+                    // FIX 2: Dynamic link changed to youtube-nocookie.com
                     videoDiv.onclick = () => {
-                        document.getElementById('main-player').src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                        document.getElementById('main-player').src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
                     };
 
                     container.appendChild(videoDiv);
                 });
 
-                // 4. If there are still more videos left, create a "Load More" button at the bottom
                 if (nextPageToken) {
                     const loadMoreBtn = document.createElement('button');
                     loadMoreBtn.id = 'load-more-btn';
@@ -419,7 +411,6 @@
             }
         }
 
-        // Initialize libraries on load
         window.onload = function() {
             gapiLoaded();
         };
