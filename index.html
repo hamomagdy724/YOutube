@@ -277,9 +277,11 @@
                 // Call your secure Netlify serverless function
                 const tokenResponse = await fetch('/.netlify/functions/getToken');
                 const tokenData = await tokenResponse.json();
-                
+
                 if (!tokenData.access_token) {
-                    throw new Error("Failed to get access token from backend");
+                    const errCode = tokenData.error || 'unknown';
+                    const errDesc = tokenData.error_description || 'Failed to get access token from backend';
+                    throw new Error(`${errCode}: ${errDesc}`);
                 }
 
                 // Set the token globally for the YouTube API
@@ -317,7 +319,16 @@
 
             } catch (err) {
                 console.error("Error fetching subscriptions", err);
-                container.innerHTML = `<p style="color:#ff6b6b; font-size:12px; padding:10px; text-align:center;">Error loading data. Ensure the Netlify function is deployed and Environment Variables are set.</p>`;
+                let userMsg = 'Error loading data.';
+                const msg = err.message || '';
+                if (msg.includes('invalid_grant')) {
+                    userMsg = 'The Google refresh token has expired or been revoked. Please generate a new REFRESH_TOKEN and update the environment variable.';
+                } else if (msg.includes('missing_env_vars')) {
+                    userMsg = msg;
+                } else if (msg.includes('invalid_client')) {
+                    userMsg = 'Invalid OAuth client credentials. Check the CLIENT_ID and CLIENT_SECRET environment variables.';
+                }
+                container.innerHTML = `<p style="color:#ff6b6b; font-size:12px; padding:10px; text-align:center;">${userMsg}</p>`;
             }
         }
 
